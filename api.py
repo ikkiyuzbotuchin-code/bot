@@ -1,9 +1,9 @@
 import hashlib, json, random, time
 from fastapi import APIRouter, Body, Depends, File, Form, Header, HTTPException, UploadFile
 from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
-from . import config, db
-from .botapp import INFO, bot, notify_admins
-from .security import verify_init_data
+import config, db
+from botapp import INFO, bot, notify_admins
+from security import verify_init_data
 
 router = APIRouter(prefix="/api")
 _last_tap: dict[int, float] = {}

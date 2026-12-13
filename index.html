@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>@sirliquti.uz — 31-Dekabr Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: #050811;
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Holiday dark gold-emerald glow background */
+    .holiday-bg {
+      background:
+        radial-gradient(circle at 50% -5%, rgba(245, 158, 11, 0.22) 0%, transparent 48%),
+        radial-gradient(circle at 90% 28%, rgba(16, 185, 129, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 10% 45%, rgba(244, 63, 94, 0.12) 0%, transparent 42%),
+        #0A0F1D;
+    }
+
+    /* Glassmorphism surfaces */
+    .glass-card {
+      background: linear-gradient(155deg, rgba(25, 35, 58, 0.85), rgba(13, 19, 34, 0.94));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-gold {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.18), rgba(15, 23, 42, 0.94));
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      box-shadow: 0 12px 30px -10px rgba(245, 158, 11, 0.25);
+    }
+
+    /* Mystery Box Float & Tap Physics */
+    @keyframes floatBox {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+
+    @keyframes haloPulse {
+      0%, 100% { transform: scale(1); opacity: 0.5; }
+      50% { transform: scale(1.15); opacity: 0.85; }
+    }
+
+    .box-floating {
+      animation: floatBox 3.2s ease-in-out infinite;
+    }
+
+    .box-halo {
+      animation: haloPulse 2.6s ease-in-out infinite;
+    }
+
+    .box-tap:active {
+      transform: scale(0.91) !important;
+      transition: transform 0.06s ease-out;
+    }
+
+    /* Floating "+1 / +3 / +7 / +10" Particle */
+    @keyframes floatCoinUp {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.85);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -85px) scale(1.3);
+      }
+    }
+
+    .tap-particle {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 900;
+      color: #FBBF24;
+      text-shadow: 0 2px 12px rgba(245, 158, 11, 0.85);
+      animation: floatCoinUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 40;
+    }
+
+    /* Visual burst ring on tap */
+    @keyframes burstRing {
+      0% {
+        transform: translate(-50%, -50%) scale(0.4);
+        opacity: 0.9;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1.8);
+        opacity: 0;
+      }
+    }
+
+    .tap-ring {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      border-radius: 9999px;
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      pointer-events: none;
+      animation: burstRing 0.55s ease-out forwards;
+      z-index: 30;
+    }
+
+    /* Subtle Falling Snow */
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+      animation: snowFall linear infinite;
+    }
+
+    @keyframes snowFall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-4">
+
+  <!-- Main Mobile Shell -->
+  <div class="relative w-full max-w-[430px] min-h-screen sm:min-h-[850px] sm:rounded-[36px] sm:border sm:border-slate-800 sm:shadow-2xl holiday-bg flex flex-col overflow-hidden">
+
+    <!-- Ambient Snow Layer -->
+    <div id="snowLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-0"></div>
+
+    <!-- Floating Toast Container -->
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 w-[92%] max-w-[395px] z-[70] pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- ==================== TOP STICKY HEADER ==================== -->
+    <header class="sticky top-0 z-30 px-4 pt-3 pb-2.5 bg-[#0A0F1D]/90 backdrop-blur-md border-b border-white/10">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand & Active Plan Badge -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/25 text-base shrink-0">
+            🎁
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold text-white truncate">@sirliquti.uz</span>
+              <span id="statusBadge" class="px-1.5 py-0.5 rounded-md bg-slate-800 border border-white/15 text-[10px] font-extrabold text-amber-300 shrink-0">
+                Oddiy +1
+              </span>
+            </div>
+            <div class="flex items-center gap-1 text-[10px] text-emerald-400 font-semibold mt-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>31-Dekabr Final O‘yini</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Controls: Countdown + Admin Button -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="px-2 py-1 rounded-xl bg-slate-900/95 border border-amber-500/25 text-right">
+            <div class="text-[8px] uppercase tracking-wider text-slate-400 font-bold">31-Dekabrgacha</div>
+            <div id="countdownDisplay" class="text-[11px] font-extrabold text-amber-400 tabular-nums">18 kun 00:00:00</div>
+          </div>
+
+          <button id="adminBtn" onclick="openAdminModal()" class="hidden relative px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[11px] font-extrabold text-slate-200 active:scale-95 transition">
+            Admin
+            <span id="adminPendingBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-md animate-bounce">
+              1
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== SCROLLABLE CONTENT AREA ==================== -->
+    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-28">
+
+      <!-- ==================== TAB 1: O‘YIN (MAIN TAP GAME) ==================== -->
+      <section id="tab-game" class="space-y-3.5">
+
+        <!-- TOP-3 Prize Preview Strip -->
+        <div class="glass-card rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-white flex items-center gap-1.5">
+              <span>🏆</span> 31-Dekabr TOP-3 Sovg‘alari
+            </span>
+            <span id="top3NeededBadge" class="text-[11px] font-bold text-amber-400">
+              TOP-3 gacha: 27 751 tanga
+            </span>
+          </div>
+          <div id="prizeStrip" class="grid grid-cols-3 gap-2 text-center"></div>
+        </div>
+
+        <!-- Animated Coin Balance Card -->
+        <div class="glass-gold rounded-2xl px-4 py-3 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-semibold text-amber-200/80">Jami yig‘ilgan tangalar</div>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="text-2xl">🪙</span>
+              <span id="coinCounter" class="text-3xl font-black text-white tracking-tight tabular-nums transition-transform duration-100">250</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] text-slate-400 font-semibold">Reytingdagi o‘rin</div>
+            <div id="userRankPill" class="text-sm font-black text-emerald-400 mt-0.5">#11 o‘rin</div>
+            <button onclick="switchTab('premium')" class="mt-1 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow active:scale-95 transition">
+              Kuchaytirish ⚡
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive 3D-Styled Sirli Quti Tapper -->
+        <div class="relative flex flex-col items-center justify-center py-2">
+          <div class="box-halo absolute w-52 h-52 rounded-full bg-gradient-to-tr from-amber-500/25 via-rose-500/15 to-emerald-500/20 blur-2xl pointer-events-none"></div>
+
+          <button id="mysteryBoxBtn" onclick="handleBoxTap(event)" class="box-floating box-tap relative z-10 w-44 h-44 rounded-3xl flex items-center justify-center focus:outline-none">
+            <svg viewBox="0 0 200 200" class="w-40 h-40 drop-shadow-[0_20px_30px_rgba(245,158,11,0.38)]">
+              <defs>
+                <linearGradient id="boxMain" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1E293B"/>
+                  <stop offset="100%" stop-color="#0B1120"/>
+                </linearGradient>
+                <linearGradient id="ribbonGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#FEF08A"/>
+                  <stop offset="50%" stop-color="#F59E0B"/>
+                  <stop offset="100%" stop-color="#B45309"/>
+                </linearGradient>
+                <linearGradient id="lidTop" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#334155"/>
+                  <stop offset="100%" stop-color="#1E293B"/>
+                </linearGradient>
+              </defs>
+              <!-- Box Base -->
+              <rect x="34" y="78" width="132" height="96" rx="18" fill="url(#boxMain)" stroke="#F59E0B" stroke-width="2.5"/>
+              <!-- Vertical Gold Ribbon -->
+              <rect x="88" y="78" width="24" height="96" fill="url(#ribbonGold)"/>
+              <!-- Horizontal Gold Ribbon -->
+              <rect x="34" y="116" width="132" height="16" fill="url(#ribbonGold)" opacity="0.92"/>
+              <!-- Box Lid -->
+              <rect x="25" y="53" width="150" height="28" rx="10" fill="url(#lidTop)" stroke="#FBBF24" stroke-width="2.5"/>
+              <rect x="88" y="53" width="24" height="28" fill="url(#ribbonGold)"/>
+              <!-- Bow -->
+              <path d="M100 53 C74 22, 48 44, 86 53 Z" fill="url(#ribbonGold)"/>
+              <path d="M100 53 C126 22, 152 44, 114 53 Z" fill="url(#ribbonGold)"/>
+              <circle cx="100" cy="52" r="8" fill="#FEF9C3"/>
+              <!-- Center Mystery Emblem -->
+              <circle cx="100" cy="124" r="20" fill="#090D16" stroke="#FBBF24" stroke-width="2.5"/>
+              <text x="100" y="132" text-anchor="middle" fill="#FBBF24" font-size="23" font-weight="900" font-family="Inter, sans-serif">?</text>
+            </svg>
+          </button>
+
+          <div class="mt-1.5 flex items-center gap-2">
+            <span class="px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-200">
+              👆 Qutini bosing: <strong id="tapRateLabel" class="text-amber-400">+1 tanga / bosish</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- Daily Tap Limit Bar (500 taps/day) & 18-Day Economy -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold text-white">⚡ Kunlik bosish limiti</span>
+              <span id="tapsRemainingText" class="text-xs font-black text-emerald-400">500 / 500</span>
+            </div>
+            
+          </div>
+
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
+            <div id="tapLimitBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-all duration-200" style="width: 100%;"></div>
+          </div>
+
+          <!-- 18-Day Economy Breakdown -->
+          <div class="pt-1 border-t border-white/5">
+            <div id="economyLabel" class="text-[10px] font-bold text-slate-400 mb-1.5">
+              📊 18 kunlik maksimal bosish daromadi (kuniga 500 ta bosish):
+            </div>
+            <div id="economyGrid" class="grid grid-cols-2 gap-1.5 text-[11px]">
+              <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-white/5 flex justify-between">
+                <span class="text-slate-400">Oddiy (+1):</span>
+                <span class="font-extrabold text-slate-200">9,000</span>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-sky-400/20 flex justify-between">
+                <span class="text-sky-300">1-Prem (+3):</span>
+                <span class="font-extrabold text-sky-300">27,000</span>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-amber-400/25 flex justify-between">
+                <span class="text-amber-300">2-Prem (+7):</span>
+                <span class="font-extrabold text-amber-300">63,000</span>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-rose-400/30 flex justify-between">
+                <span class="text-rose-300">3-Prem (+10):</span>
+                <span class="font-extrabold text-rose-300">90,000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 2: MISSIYALAR ==================== -->
+      <section id="tab-missions" class="hidden space-y-3.5">
+        <div class="glass-card rounded-2xl p-3.5">
+          <h2 class="text-base font-extrabold text-white">🎯 Obuna missiyalari</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Quyidagi rasmiy va homiy sahifalarga obuna bo‘ling — har bir bajarilgan missiya uchun darhol mukofot tanga beriladi.
+          </p>
+        </div>
+
+        <!-- Missions List -->
+        <div id="missionsContainer" class="space-y-2.5"></div>
+
+        <!-- Referral Card -->
+        <div class="glass-gold rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 text-[10px] font-extrabold uppercase">Referal tizimi</span>
+              <h3 class="text-sm font-extrabold text-white mt-1">👥 Do‘stlarni taklif qiling</h3>
+              <p class="text-xs text-slate-300 mt-0.5">
+                Har bir taklif qilingan do‘st uchun <strong id="refRewardText" class="text-amber-300">+1 000 tanga</strong> olasiz.
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] text-slate-400">Takliflar</div>
+              <div id="refCountText" class="text-base font-black text-white">0 ta</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="inviteLinkInput" type="text" readonly value="https://t.me/sirliquti_bot?start=ref_777" class="flex-1 bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-[11px] text-slate-200 font-medium focus:outline-none" />
+            <button onclick="copyInviteLink()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs active:scale-95 transition">
+              Nusxa
+            </button>
+          </div>
+
+          
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: PREMIUM ==================== -->
+      <section id="tab-premium" class="hidden space-y-3.5">
+        <div class="glass-gold rounded-2xl p-3.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">👑</span>
+            <h2 class="text-base font-extrabold text-white">Premium Tariflar</h2>
+          </div>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+            Premium paketni tanlang, karta raqamiga to‘lov qiling va <strong class="text-amber-300">chek skrinshotini</strong> shu yerdan yuboring. Admin tasdiqlashi bilan har bosishdagi tanga soni oshadi!
+          </p>
+        </div>
+
+        <!-- Premium Packages Container -->
+        <div id="premiumCardsContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 4: REYTING (TOP-3) ==================== -->
+      <section id="tab-leaderboard" class="hidden space-y-3.5">
+        <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">🏆 Jonli TOP Reyting</h2>
+            <p class="text-[11px] text-slate-400">Eng ko‘p tanga yig‘gan TOP-3 ishtirokchi g‘olib bo‘ladi</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-extrabold text-emerald-300">
+            Jonli
+          </span>
+        </div>
+
+        <!-- TOP-3 Podium Cards -->
+        <div id="top3Container" class="space-y-2"></div>
+
+        <!-- Other Participants -->
+        <div class="glass-card rounded-2xl p-3">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-1">
+            Boshqa ishtirokchilar
+          </div>
+          <div id="otherUsersContainer" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+    <!-- ==================== TAB: SOVG'ALAR ==================== -->
+      <section id="tab-gifts" class="hidden space-y-3.5">
+        <div class="glass-gold rounded-2xl p-3.5">
+          <h2 class="text-base font-extrabold text-white">📦 Sovg‘alar</h2>
+          <p id="giftsInfo" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+        </div>
+        <div id="giftsGrid" class="grid grid-cols-3 gap-3"></div>
+      </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 px-3 pb-3 pt-2 bg-[#0A0F1D]/95 backdrop-blur-lg border-t border-white/10">
+      <div class="grid grid-cols-5 gap-1">
+        <button onclick="switchTab('game')" data-tab="game" class="nav-tab flex flex-col items-center justify-center py-2 rounded-2xl bg-amber-400/15 text-amber-400 border border-amber-400/35 transition">
+          <span class="text-lg leading-none">🎁</span>
+          <span class="text-[11px] font-extrabold mt-1">O‘yin</span>
+        </button>
+
+        <button onclick="switchTab('missions')" data-tab="missions" class="nav-tab flex flex-col items-center justify-center py-2 rounded-2xl text-slate-400 hover:text-white transition relative">
+          <span id="missionsAlertDot" class="absolute top-1.5 right-5 w-2 h-2 rounded-full bg-rose-500"></span>
+          <span class="text-lg leading-none">🎯</span>
+          <span class="text-[11px] font-bold mt-1">Missiyalar</span>
+        </button>
+
+        <button onclick="switchTab('gifts')" data-tab="gifts" class="nav-tab flex flex-col items-center justify-center py-2 rounded-2xl text-slate-400 hover:text-white transition">
+          <span class="text-lg leading-none">📦</span>
+          <span class="text-[11px] font-bold mt-1">Sovg‘alar</span>
+        </button>
+
+        <button onclick="switchTab('premium')" data-tab="premium" class="nav-tab flex flex-col items-center justify-center py-2 rounded-2xl text-slate-400 hover:text-white transition">
+          <span class="text-lg leading-none">👑</span>
+          <span class="text-[11px] font-bold mt-1">Premium</span>
+        </button>
+
+        <button onclick="switchTab('leaderboard')" data-tab="leaderboard" class="nav-tab flex flex-col items-center justify-center py-2 rounded-2xl text-slate-400 hover:text-white transition">
+          <span class="text-lg leading-none">🏆</span>
+          <span class="text-[11px] font-bold mt-1">Reyting</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== PAYMENT MODAL (CARD + SCREENSHOT UPLOAD) ==================== -->
+    <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[430px] rounded-t-3xl sm:rounded-3xl bg-[#10172A] border border-amber-400/35 p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Premium To‘lov</span>
+            <h3 id="modalTierTitle" class="text-base font-black text-white">2-Premium (+7 tanga / bosish)</h3>
+          </div>
+          <button onclick="closePaymentModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold hover:bg-white/20">
+            ✕
+          </button>
+        </div>
+
+        <!-- Amount to Pay -->
+        <div class="rounded-2xl p-3 bg-amber-500/10 border border-amber-400/30 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">To‘lov summasi:</span>
+          <span id="modalPriceText" class="text-lg font-black text-amber-300">39 000 so‘m</span>
+        </div>
+
+        <!-- Owner Card Number Box -->
+        <div class="rounded-2xl p-3.5 bg-gradient-to-br from-slate-800 to-slate-900 border border-white/15 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Uzcard / Humo karta raqami</span>
+            <span id="ownerCardName" class="text-[10px] font-extrabold text-emerald-400">Karta egasi</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-950/90 px-3 py-2.5 rounded-xl border border-white/10">
+            <span id="ownerCardNumber" class="text-sm sm:text-base font-black tracking-wider text-white tabular-nums">8600 0000 0000 0000</span>
+            <button onclick="copyCardNumber()" class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] shrink-0 active:scale-95 transition">
+              Karta raqamini nusxalash
+            </button>
+          </div>
+        </div>
+
+        <!-- Clear Uzbek Payment Instruction -->
+        <div class="rounded-xl p-3 bg-sky-500/10 border border-sky-400/25 text-xs text-sky-200 leading-relaxed">
+          ℹ️ <strong>Yo‘riqnoma:</strong> Ushbu karta raqamiga to‘lov qiling va to‘lov cheki (skrinshot)ni botga yuboring. Admin tekshirib Premiumni darhol yoqib beradi.
+        </div>
+
+        <!-- Screenshot File Upload -->
+        <div class="space-y-2">
+          <label class="block text-xs font-extrabold text-white">
+            📎 Chek skrinshotini tanlang
+          </label>
+          <label for="receiptFileInput" class="cursor-pointer flex flex-col items-center justify-center w-full p-4 rounded-2xl border-2 border-dashed border-amber-400/40 bg-slate-900/70 hover:bg-slate-900 transition">
+            <span class="text-2xl mb-1">🖼️</span>
+            <span id="fileNameLabel" class="text-xs font-bold text-slate-200 text-center">Skrinshot rasmini tanlash uchun bosing</span>
+            <span class="text-[10px] text-slate-400 mt-0.5">PNG, JPG yoki WEBP, 8 MB gacha</span>
+          </label>
+          <input id="receiptFileInput" type="file" accept="image/*" onchange="handleReceiptSelect(event)" class="hidden" />
+
+          <!-- Preview Image -->
+          <div id="receiptPreviewWrapper" class="hidden rounded-2xl overflow-hidden border border-white/15 bg-slate-950 p-2">
+            <img id="receiptPreviewImg" src="" alt="To‘lov cheki" class="w-full max-h-40 object-contain rounded-xl" />
+          </div>
+        </div>
+
+        <!-- Submit Screenshot Button -->
+        <button onclick="submitPaymentScreenshot()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/25 active:scale-98 transition">
+          📤 Botga skrinshot yuborish
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== ADMIN PANEL ==================== -->
+    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[430px] rounded-t-3xl sm:rounded-3xl bg-[#10172A] border border-emerald-400/35 p-4 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-white/10 pb-2">
+          <h3 class="text-base font-black text-white">🛡️ Admin panel</h3>
+          <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div id="adminNav" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <div id="adminBody" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+// ==================== TELEGRAM + API ====================
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0A0F1D'); tg.setBackgroundColor('#0A0F1D'); } catch (e) {} }
+const INIT = tg ? tg.initData : '';
+const DEV = new URLSearchParams(location.search).get('dev') || '';
+const S = { me: null, tiers: [], missions: [], settings: {}, pendingTier: null };
+let tapBuf = 0, tapTimer = null, receiptFile = null, selectedTierId = null, uploading = false;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const STYLES = {
+  sky:     { border: 'border-sky-400/35',     badge: 'bg-sky-400/15 text-sky-300',     btn: 'bg-sky-500 text-slate-950', text: 'text-sky-300',     box: 'border-sky-400/20' },
+  amber:   { border: 'border-amber-400/45',   badge: 'bg-amber-400/20 text-amber-300', btn: 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950', text: 'text-amber-300', box: 'border-amber-400/25' },
+  rose:    { border: 'border-rose-400/45',    badge: 'bg-rose-500/20 text-rose-300',   btn: 'bg-gradient-to-r from-rose-500 to-amber-500 text-white', text: 'text-rose-300', box: 'border-rose-400/30' },
+  emerald: { border: 'border-emerald-400/45', badge: 'bg-emerald-500/20 text-emerald-300', btn: 'bg-emerald-500 text-slate-950', text: 'text-emerald-300', box: 'border-emerald-400/30' }
+};
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ 'X-Init-Data': INIT }, DEV ? { 'X-Dev-User': DEV } : {});
+  let body = opts.body;
+  if (body && !(body instanceof FormData)) { body = JSON.stringify(body); headers['Content-Type'] = 'application/json'; }
+  const r = await fetch('/api' + path, { method: opts.method || (body ? 'POST' : 'GET'), headers, body });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : 'Xatolik yuz berdi'), { status: r.status });
+  return data;
+}
+
+function showToast(text, type = 'gold') {
+  const themes = {
+    gold: 'bg-slate-900/95 border-amber-400/50 text-amber-200', success: 'bg-slate-900/95 border-emerald-400/50 text-emerald-200',
+    info: 'bg-slate-900/95 border-sky-400/50 text-sky-200', danger: 'bg-slate-900/95 border-rose-400/50 text-rose-200'
+  };
+  const el = document.createElement('div');
+  el.className = `px-4 py-2.5 rounded-2xl border shadow-2xl backdrop-blur-md text-xs font-extrabold transition-all duration-300 ${themes[type] || themes.gold}`;
+  el.textContent = text;
+  $('toastContainer').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; setTimeout(() => el.remove(), 280); }, 3000);
+}
+const fail = e => showToast('⚠️ ' + e.message, 'danger');
+
+// ==================== STATE ====================
+async function loadState() {
+  const d = await api('/state');
+  S.me = d.me; S.tiers = d.tiers; S.missions = d.missions; S.settings = d.settings; S.pendingTier = d.pending_tier;
+  $('adminBtn').classList.toggle('hidden', !d.me.is_admin);
+  const b = $('adminPendingBadge');
+  if (d.pending_payments) { b.textContent = d.pending_payments; b.classList.remove('hidden'); } else b.classList.add('hidden');
+  $('inviteLinkInput').value = d.me.invite_link || 'Bot orqali /start bosing';
+  $('ownerCardNumber').textContent = S.settings.card_number;
+  $('ownerCardName').textContent = 'Karta egasi: ' + S.settings.card_owner;
+  $('refRewardText').textContent = '+' + fmt(S.settings.referral_reward) + ' tanga';
+  renderPrizeStrip(); renderEconomy(); renderMissions(); renderPremiumCards(); updateAllUI();
+}
+
+function updateAllUI() {
+  const m = S.me; if (!m) return;
+  $('coinCounter').textContent = fmt(m.coins);
+  $('statusBadge').textContent = m.tap_power > 1 ? `${m.tier_name} +${m.tap_power}` : 'Oddiy +1';
+  $('tapRateLabel').textContent = `+${m.tap_power} tanga / bosish`;
+  $('tapsRemainingText').textContent = `${m.taps_left} / ${m.max_taps}`;
+  $('tapLimitBar').style.width = `${(m.taps_left / m.max_taps) * 100}%`;
+  $('userRankPill').textContent = m.rank <= 3 ? `🏆 #${m.rank} (TOP-3!)` : `#${m.rank} o‘rin`;
+  $('top3NeededBadge').textContent = m.rank <= 3 ? `Siz TOP-3 dasiz (#${m.rank})! 🎉` : 'Reytingda o‘sing 🚀';
+  $('refCountText').textContent = `${m.referrals} ta`;
+}
+
+function renderPrizeStrip() {
+  const cols = ['amber', 'rose', 'emerald'];
+  $('prizeStrip').innerHTML = (S.settings.prizes || []).map((p, i) => {
+    const c = cols[i] || 'amber';
+    return `<div class="rounded-xl p-2 bg-gradient-to-b from-${c}-500/20 to-slate-900/90 border border-${c}-400/40">
+      <div class="text-base">${esc(p.icon)}</div><div class="text-[9px] font-black ${STYLES[c].text} mt-0.5">${esc(p.place)}</div>
+      <div class="text-[11px] font-extrabold text-white leading-tight mt-0.5">${esc(p.title)}</div></div>`;
+  }).join('');
+}
+
+function renderEconomy() {
+  const mx = S.settings.max_daily_taps;
+  $('economyLabel').textContent = `📊 18 kunlik maksimal bosish daromadi (kuniga ${mx} ta bosish):`;
+  const rows = [{ name: 'Oddiy (+1)', p: 1, style: null }].concat(S.tiers.map(t => ({ name: `${t.name.replace('-Premium', '-Prem')} (+${t.tap_power})`, p: t.tap_power, style: t.style })));
+  $('economyGrid').innerHTML = rows.map(r => {
+    const st = r.style ? STYLES[r.style] : null;
+    return `<div class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 border ${st ? st.box : 'border-white/5'} flex justify-between">
+      <span class="${st ? st.text : 'text-slate-400'}">${esc(r.name)}:</span><span class="font-extrabold ${st ? st.text : 'text-slate-200'}">${fmt(r.p * mx * 18)}</span></div>`;
+  }).join('');
+}
+
+// ==================== TABS ====================
+function switchTab(tab) {
+  ['game', 'missions', 'gifts', 'premium', 'leaderboard'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== tab));
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    const a = btn.dataset.tab === tab;
+    btn.className = a ? 'nav-tab flex flex-col items-center justify-center py-2 rounded-2xl bg-amber-400/15 text-amber-400 border border-amber-400/35 transition relative'
+                      : 'nav-tab flex flex-col items-center justify-center py-2 rounded-2xl text-slate-400 hover:text-white transition relative';
+  });
+  if (tab === 'missions' || tab === 'premium' || tab === 'game') loadState().catch(fail);
+  if (tab === 'leaderboard') renderLeaderboard();
+  if (tab === 'gifts') renderGifts();
+}
+
+// ==================== TAP ====================
+function handleBoxTap(event) {
+  const m = S.me; if (!m) return;
+  if (S.settings.game_over) { showToast(S.settings.paused ? '⏸ O‘yin to‘xtatilgan. G‘oliblar tez orada e’lon qilinadi.' : '🏁 O‘yin yakunlandi.', 'info'); return; }
+  if (m.taps_left <= 0) { showToast('⚡ Bugungi bosish limiti tugadi. Ertaga qaytib keling!', 'info'); return; }
+  m.coins += m.tap_power; m.taps_left -= 1; tapBuf += 1;
+  const c = $('coinCounter'); c.style.transform = 'scale(1.08)'; setTimeout(() => c.style.transform = 'scale(1)', 90);
+  const btn = $('mysteryBoxBtn'), rect = btn.getBoundingClientRect();
+  const x = (event.clientX || (rect.left + rect.width / 2)) - rect.left, y = (event.clientY || (rect.top + rect.height / 2)) - rect.top;
+  const p = document.createElement('div'); p.className = 'tap-particle text-xl'; p.textContent = '+' + m.tap_power; p.style.left = x + 'px'; p.style.top = y + 'px'; btn.appendChild(p);
+  const r = document.createElement('div'); r.className = 'tap-ring'; r.style.left = x + 'px'; r.style.top = y + 'px'; btn.appendChild(r);
+  setTimeout(() => { p.remove(); r.remove(); }, 850);
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+  updateAllUI();
+  if (!tapTimer) tapTimer = setTimeout(flushTaps, 900);
+}
+
+async function flushTaps() {
+  tapTimer = null;
+  if (!tapBuf) return;
+  const n = tapBuf; tapBuf = 0;
+  try {
+    const r = await api('/tap', { body: { count: n } });
+    if (tapBuf === 0) { S.me.coins = r.coins; S.me.taps_left = r.taps_left; }
+    else { S.me.coins = r.coins + tapBuf * S.me.tap_power; S.me.taps_left = Math.max(0, r.taps_left - tapBuf); }
+    updateAllUI();
+  } catch (e) {
+    if (e.status === 423) { S.settings.game_over = true; }
+    fail(e); loadState().catch(() => {});
+  }
+}
+window.addEventListener('pagehide', flushTaps);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushTaps(); });
+
+// ==================== MISSIONS ====================
+function openLink(url) {
+  if (!url) { showToast('Havola hali sozlanmagan', 'info'); return; }
+  if (tg && /^https:\/\/t\.me\//.test(url)) tg.openTelegramLink(url);
+  else if (tg) tg.openLink(url); else window.open(url, '_blank');
+}
+
+function renderMissions() {
+  const box = $('missionsContainer'); box.innerHTML = ''; let any = false;
+  S.missions.forEach(m => {
+    if (!m.done) any = true;
+    const el = document.createElement('div');
+    el.className = `glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 ${m.done ? 'opacity-65' : ''}`;
+    el.innerHTML = `<div class="flex items-center gap-3 min-w-0">
+      <div class="w-11 h-11 rounded-2xl bg-slate-800/95 border border-white/10 flex items-center justify-center text-xl shrink-0">${esc(m.icon)}</div>
+      <div class="min-w-0"><span class="text-[11px] font-black text-amber-400">+${fmt(m.reward)} tanga 🪙</span>
+      <div class="text-xs font-extrabold text-white leading-snug mt-0.5">${esc(m.title)}</div>
+      <div class="text-[11px] text-slate-400 truncate">${esc(m.subtitle)}</div></div></div>
+      ${m.done ? '<span class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Bajarildi ✓</span>'
+        : `<div class="shrink-0 flex flex-col gap-1.5">
+            <button data-open="${esc(m.id)}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 active:scale-95">Obuna bo‘lish</button>
+            <button data-claim="${esc(m.id)}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/10 border border-white/15 text-slate-200 active:scale-95">Tekshirish</button></div>`}`;
+    box.appendChild(el);
+  });
+  $('missionsAlertDot').classList.toggle('hidden', !any);
+}
+
+document.addEventListener('click', async ev => {
+  const o = ev.target.closest('[data-open]'), c = ev.target.closest('[data-claim]');
+  if (o) {
+    const m = S.missions.find(x => x.id === o.dataset.open);
+    api(`/missions/${encodeURIComponent(m.id)}/start`, { method: 'POST' }).catch(() => {});
+    openLink(m.url);
+  }
+  if (c) {
+    c.disabled = true;
+    try { const r = await api(`/missions/${encodeURIComponent(c.dataset.claim)}/claim`, { method: 'POST' });
+      showToast(`✅ Tasdiqlandi! +${fmt(r.reward)} tanga`, 'success'); await loadState(); }
+    catch (e) { fail(e); c.disabled = false; }
+  }
+});
+
+function copyInviteLink() {
+  const i = $('inviteLinkInput'); i.select(); i.setSelectionRange(0, 99999);
+  try { document.execCommand('copy'); showToast('📋 Taklif havolasi nusxalandi!', 'success'); } catch (e) { showToast('Havolani qo‘lda nusxalang', 'info'); }
+}
+
+// ==================== PREMIUM ====================
+function renderPremiumCards() {
+  const box = $('premiumCardsContainer'); box.innerHTML = '';
+  S.tiers.forEach(t => {
+    const st = STYLES[t.style] || STYLES.amber, mx = S.settings.max_daily_taps;
+    const cur = S.me.tier_id === t.id, pend = S.pendingTier === t.id, lower = t.tap_power <= S.me.tap_power && !cur, otherPend = S.pendingTier && !pend;
+    let btn;
+    if (cur) btn = `<button disabled class="mt-3 w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs">✅ Faol tarif (+${t.tap_power} tanga / bosish)</button>`;
+    else if (pend) btn = `<button disabled class="mt-3 w-full py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-xs animate-pulse">⏳ Admin tasdiqlashi kutilmoqda...</button>`;
+    else if (lower || otherPend) btn = `<button disabled class="mt-3 w-full py-2.5 rounded-xl bg-slate-800 text-slate-500 font-extrabold text-xs">${lower ? 'Sizda yuqoriroq tarif bor' : 'Boshqa chek tekshirilmoqda'}</button>`;
+    else btn = `<button data-buy="${esc(t.id)}" class="mt-3 w-full py-2.5 rounded-xl ${st.btn} font-extrabold text-xs shadow-lg active:scale-95 transition">Sotib olish — ${esc(t.price_text)}</button>`;
+    const el = document.createElement('div');
+    el.className = `glass-card rounded-2xl p-4 border ${st.border}`;
+    el.innerHTML = `<div class="flex items-start justify-between gap-2"><div>
+      <span class="px-2 py-0.5 rounded-md ${st.badge} text-[10px] font-black">${esc(t.badge)}</span>
+      <h3 class="text-base font-black text-white mt-1">${esc(t.name)}: +${t.tap_power} tanga / bosish</h3></div>
+      <div class="text-right shrink-0"><div class="text-sm font-black text-amber-300">${esc(t.price_text)}</div><div class="text-[10px] text-slate-400">31-dekabrgacha</div></div></div>
+      <div class="mt-2.5 text-xs text-slate-300 space-y-1"><div>• Har bosishda: <strong class="text-white">+${t.tap_power} tanga</strong></div>
+      <div>• 18 kunda bosish orqali: <strong class="text-amber-300">${fmt(t.tap_power * mx * 18)} tangagacha</strong></div>
+      <div>• 🎁 Final sovg‘a qutilarini ochish huquqi (g‘oliblar uchun)</div></div>${btn}`;
+    box.appendChild(el);
+  });
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-buy]'); if (b) openPaymentModal(b.dataset.buy); });
+
+function openPaymentModal(id) {
+  const t = S.tiers.find(x => x.id === id); if (!t) return;
+  selectedTierId = id; receiptFile = null;
+  $('modalTierTitle').textContent = `${t.name} (+${t.tap_power} tanga / bosish)`;
+  $('modalPriceText').textContent = t.price_text;
+  $('fileNameLabel').textContent = 'Skrinshot rasmini tanlash uchun bosing';
+  $('receiptFileInput').value = ''; $('receiptPreviewWrapper').classList.add('hidden');
+  $('paymentModal').classList.remove('hidden');
+}
+function closePaymentModal() { $('paymentModal').classList.add('hidden'); }
+function copyCardNumber() {
+  const txt = S.settings.card_number.replace(/\s/g, '');
+  const i = document.createElement('input'); i.value = txt; document.body.appendChild(i); i.select();
+  try { document.execCommand('copy'); showToast('💳 Karta raqami nusxalandi', 'success'); } catch (e) { showToast('Karta: ' + S.settings.card_number, 'info'); }
+  i.remove();
+}
+function handleReceiptSelect(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  receiptFile = f; $('fileNameLabel').textContent = '✅ Tanlandi: ' + f.name;
+  const rd = new FileReader();
+  rd.onload = e => { $('receiptPreviewImg').src = e.target.result; $('receiptPreviewWrapper').classList.remove('hidden'); };
+  rd.readAsDataURL(f);
+}
+async function submitPaymentScreenshot() {
+  if (!receiptFile) { showToast('Avval chek skrinshotini tanlang', 'info'); return; }
+  if (uploading) return; uploading = true;
+  const fd = new FormData(); fd.append('tier_id', selectedTierId); fd.append('file', receiptFile);
+  try { await api('/premium/request', { body: fd }); closePaymentModal();
+    showToast('📤 Chek adminga yuborildi. Tasdiqlanishini kuting.', 'success'); await loadState(); }
+  catch (e) { fail(e); } finally { uploading = false; }
+}
+
+// ==================== LEADERBOARD ====================
+async function renderLeaderboard() {
+  let d; try { d = await api('/leaderboard'); } catch (e) { return fail(e); }
+  const styles = [{ medal: '🥇', bg: 'border-amber-400/55 bg-gradient-to-r from-amber-500/25 to-slate-900/95', text: 'text-amber-300' },
+    { medal: '🥈', bg: 'border-rose-400/45 bg-gradient-to-r from-rose-500/20 to-slate-900/95', text: 'text-rose-300' },
+    { medal: '🥉', bg: 'border-emerald-400/45 bg-gradient-to-r from-emerald-500/20 to-slate-900/95', text: 'text-emerald-300' }];
+  const prizes = S.settings.prizes || [];
+  $('top3Container').innerHTML = d.top.slice(0, 3).map((u, i) => `
+    <div class="rounded-2xl p-3 border ${styles[i].bg} flex items-center justify-between ${u.is_me ? 'ring-2 ring-amber-400' : ''}">
+      <div class="flex items-center gap-3 min-w-0"><div class="text-2xl shrink-0">${styles[i].medal}</div><div class="min-w-0">
+        <div class="flex items-center gap-1.5"><span class="text-xs font-black text-white truncate">${esc(u.name)}${u.is_me ? ' (siz)' : ''}</span>
+        ${u.badge ? `<span class="px-1.5 rounded bg-amber-400/25 text-amber-300 text-[9px] font-black shrink-0">${esc(u.badge)}</span>` : ''}</div>
+        <div class="text-[11px] font-extrabold ${styles[i].text}">${prizes[i] ? esc(prizes[i].place + ' • ' + prizes[i].title) : ''}</div></div></div>
+      <div class="text-right shrink-0"><div class="text-sm font-black text-white tabular-nums">${fmt(u.coins)}</div><div class="text-[10px] text-amber-300">tanga</div></div></div>`).join('');
+  const row = (u, rank) => `<div class="px-3 py-2 rounded-xl flex items-center justify-between text-xs ${u.is_me ? 'bg-amber-400/15 border border-amber-400/40 font-extrabold' : 'bg-slate-900/65'}">
+    <div class="flex items-center gap-2 min-w-0"><span class="w-7 text-slate-400 font-bold shrink-0">#${rank}</span><span class="text-white truncate">${esc(u.name)}${u.is_me ? ' (siz)' : ''}</span>
+    ${u.badge ? `<span class="px-1.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-black shrink-0">${esc(u.badge)}</span>` : ''}</div>
+    <span class="font-black text-amber-300 tabular-nums shrink-0">${fmt(u.coins)} 🪙</span></div>`;
+  let html = d.top.slice(3).map(u => row(u, u.rank)).join('');
+  if (!d.top.some(u => u.is_me)) html += `<div class="text-center text-slate-500 text-xs">⋯</div>` + row({ name: d.me.name, coins: d.me.coins, is_me: true }, d.me.rank);
+  $('otherUsersContainer').innerHTML = html || '<div class="text-xs text-slate-500 px-1">Hozircha boshqa ishtirokchilar yo‘q</div>';
+}
+
+// ==================== GIFTS ====================
+async function renderGifts() {
+  let g; try { g = await api('/gifts'); } catch (e) { return fail(e); }
+  let msg;
+  if (!g.game_over) msg = '⏳ Sovg‘a qutilari 31-dekabrda o‘yin yakunlangach ochiladi. G‘oliblar e’lon qilinadi.';
+  else if (!g.is_winner) msg = '🏁 O‘yin yakunlandi. Qutilarni faqat g‘oliblar ochadi. Natijalar kanalda e’lon qilinadi.';
+  else if (!g.is_premium) msg = '👑 Tabriklaymiz, siz g‘olibsiz! Biroq qutilarni faqat Premium tarif olganlar ocha oladi.';
+  else if (g.can_open) msg = `🎉 Tabriklaymiz, siz g‘olibsiz! ${g.per_winner} ta qutini tanlang va yutug‘ingizni oching.`;
+  else msg = '✅ Siz qutini ochgansiz. Yutug‘ingiz adminga yuborilgan.';
+  $('giftsInfo').textContent = msg;
+  $('giftsGrid').innerHTML = g.boxes.map(b => {
+    const cls = b.opened ? (b.mine ? 'border-emerald-400/60 bg-emerald-500/15' : 'border-white/10 bg-slate-900/60 opacity-70') : 'border-amber-400/40 bg-gradient-to-b from-amber-500/15 to-slate-900/90';
+    return `<button ${g.can_open && !b.opened ? `data-box="${b.idx}"` : 'disabled'} class="${cls} border rounded-2xl py-4 flex flex-col items-center gap-1 active:scale-95 transition">
+      <span class="text-3xl">${b.opened ? '📭' : '🎁'}</span><span class="text-[11px] font-black text-white">${b.opened ? fmt(b.prize) : '#' + b.idx}</span>
+      <span class="text-[9px] text-slate-400">${b.opened ? (b.mine ? 'sizniki' : 'ochilgan') : (g.can_open ? 'ochish' : 'qulf 🔒')}</span></button>`;
+  }).join('');
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-box]'); if (!b) return;
+  document.querySelectorAll('[data-box]').forEach(x => x.disabled = true);
+  try { const r = await api('/gifts/open', { body: { idx: +b.dataset.box } });
+    showToast(`🎉 Yutuq: ${r.prize_text}! Skrinshot qilib adminga yuboring.`, 'gold'); }
+  catch (e) { fail(e); }
+  renderGifts();
+});
+
+// ==================== ADMIN PANEL ====================
+let A = null, adminTab = 'general', adminUsers = [];
+const inp = (id, label, val, type = 'text') => `<label class="block"><span class="text-[10px] font-bold text-slate-400">${label}</span>
+  <input id="${id}" type="${type}" value="${esc(val)}" class="w-full mt-0.5 bg-slate-950/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"></label>`;
+const btnCls = 'px-3 py-2 rounded-xl text-xs font-extrabold active:scale-95 transition';
+const v = id => $(id).value;
+const toLocalInput = ts => { const d = new Date(ts * 1000), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+async function openAdminModal() { $('adminModal').classList.remove('hidden'); await adminReload(); }
+function closeAdminModal() { $('adminModal').classList.add('hidden'); loadState().catch(() => {}); }
+async function adminReload() { try { A = await api('/admin/overview'); adminUsers = (await api('/admin/users')).users; renderAdmin(); } catch (e) { fail(e); } }
+
+function renderAdmin() {
+  const tabs = [['general', '⚙️ Umumiy'], ['tiers', '👑 Tariflar'], ['missions', '🎯 Missiya'], ['winners', '🏆 G‘oliblar'], ['boxes', '🎁 Qutilar']];
+  $('adminNav').innerHTML = tabs.map(([k, l]) => `<button onclick="adminTab='${k}';renderAdmin()" class="${btnCls} shrink-0 ${adminTab === k ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-300'}">${l}</button>`).join('');
+  $('adminBody').innerHTML = ({ general: adminGeneral, tiers: adminTiers, missions: adminMissions, winners: adminWinners, boxes: adminBoxes })[adminTab]();
+}
+
+function adminGeneral() {
+  const s = A.settings, st = A.stats, pr = s.prizes;
+  return `<div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+    ${[['Foydalanuvchi', st.users], ['Premium', st.premium], ['Kutilmoqda', st.pending]].map(([l, n]) => `<div class="rounded-xl bg-slate-900/80 border border-white/10 py-2"><div class="text-base font-black text-white">${n}</div><div class="text-slate-400">${l}</div></div>`).join('')}</div>
+    <p class="text-[10px] text-slate-400">💳 Cheklar Telegram kanalida ✅/❌ tugmalari bilan tasdiqlanadi.</p>
+    <button onclick="adminPause(${!s.paused})" class="${btnCls} w-full ${s.paused ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 border border-rose-400/40 text-rose-300'}">${s.paused ? '▶️ O‘yinni davom ettirish' : '⏸ O‘yinni PAUZA qilish (31-dekabr)'}</button>
+    ${inp('a_card', 'Karta raqami', s.card_number)}${inp('a_owner', 'Karta egasi', s.card_owner)}
+    ${inp('a_end', 'O‘yin tugash vaqti', toLocalInput(+s.end_ts), 'datetime-local')}
+    <div class="grid grid-cols-3 gap-2">${inp('a_max', 'Kunlik bosish', s.max_daily_taps, 'number')}${inp('a_ref', 'Referal tanga', s.referral_reward, 'number')}${inp('a_bpw', 'Quti/g‘olib', s.box_per_winner, 'number')}</div>
+    <div class="text-[10px] font-bold text-slate-400">TOP-3 sovg‘alar (bosh sahifa va reyting)</div>
+    ${[0, 1, 2].map(i => `<div class="grid grid-cols-[44px_1fr_1.4fr] gap-1.5">${inp('p' + i + 'i', 'Ikon', (pr[i] || {}).icon || '')}${inp('p' + i + 'p', 'O‘rin', (pr[i] || {}).place || '')}${inp('p' + i + 't', 'Sovg‘a', (pr[i] || {}).title || '')}</div>`).join('')}
+    <button onclick="adminSaveGeneral()" class="${btnCls} w-full bg-amber-400 text-slate-950">💾 Saqlash</button>`;
+}
+async function adminPause(p) { if (!confirm(p ? 'O‘yin to‘xtatilsinmi? Tanga yig‘ish to‘xtaydi.' : 'O‘yin davom ettirilsinmi?')) return; try { await api('/admin/pause', { body: { paused: p } }); showToast('Saqlandi', 'success'); adminReload(); } catch (e) { fail(e); } }
+async function adminSaveGeneral() {
+  try {
+    await api('/admin/settings', { body: { card_number: v('a_card'), card_owner: v('a_owner'), end_ts: Math.floor(new Date(v('a_end')).getTime() / 1000),
+      max_daily_taps: +v('a_max'), referral_reward: +v('a_ref'), box_per_winner: +v('a_bpw'),
+      prizes: [0, 1, 2].map(i => ({ icon: v('p' + i + 'i'), place: v('p' + i + 'p'), title: v('p' + i + 't') })) } });
+    showToast('✅ Saqlandi', 'success'); adminReload();
+  } catch (e) { fail(e); }
+}
+
+function adminTiers() {
+  return A.tiers.map((t, i) => `<div class="rounded-2xl p-3 bg-slate-900/80 border border-white/10 space-y-1.5 ${t.active ? '' : 'opacity-50'}">
+    <div class="grid grid-cols-2 gap-1.5">${inp('t' + i + 'n', 'Nomi', t.name)}${inp('t' + i + 'b', 'Yorliq', t.badge)}</div>
+    <div class="grid grid-cols-3 gap-1.5">${inp('t' + i + 'p', 'Tezlik (+N)', t.tap_power, 'number')}${inp('t' + i + 'c', 'Narx (so‘m)', t.price, 'number')}
+    <label class="block"><span class="text-[10px] font-bold text-slate-400">Rang</span><select id="t${i}s" class="w-full mt-0.5 bg-slate-950/90 border border-white/10 rounded-xl px-2 py-2 text-xs text-white">${['sky', 'amber', 'rose', 'emerald'].map(c => `<option ${c === t.style ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
+    <div class="flex gap-1.5"><button onclick="adminSaveTier(${i},1)" class="${btnCls} flex-1 bg-amber-400 text-slate-950">💾 Saqlash</button>
+    ${t.active ? `<button onclick="adminDelTier(${i})" class="${btnCls} bg-rose-500/20 text-rose-300 border border-rose-400/30">Yashirish</button>` : `<button onclick="adminSaveTier(${i},1)" class="${btnCls} bg-emerald-500/20 text-emerald-300">Yoqish</button>`}</div></div>`).join('')
+    + `<button onclick="A.tiers.push({id:'tier_'+Date.now(),name:'Yangi tarif',badge:'',tap_power:2,price:10000,style:'amber',sort:${A.tiers.length + 1},active:1});renderAdmin()" class="${btnCls} w-full bg-white/10 text-white">➕ Yangi tarif</button>`;
+}
+async function adminSaveTier(i, active) {
+  const t = A.tiers[i];
+  try { await api('/admin/tier', { body: { id: t.id, name: v('t' + i + 'n'), badge: v('t' + i + 'b'), tap_power: +v('t' + i + 'p'), price: +v('t' + i + 'c'), style: v('t' + i + 's'), sort: t.sort, active: !!active } }); showToast('✅ Saqlandi', 'success'); adminReload(); } catch (e) { fail(e); }
+}
+async function adminDelTier(i) { try { await api('/admin/tier/delete', { body: { id: A.tiers[i].id } }); adminReload(); } catch (e) { fail(e); } }
+
+function adminMissions() {
+  return A.missions.map((m, i) => `<div class="rounded-2xl p-3 bg-slate-900/80 border border-white/10 space-y-1.5 ${m.active ? '' : 'opacity-50'}">
+    <div class="grid grid-cols-[44px_1fr] gap-1.5">${inp('m' + i + 'i', 'Ikon', m.icon)}${inp('m' + i + 't', 'Sarlavha', m.title)}</div>
+    ${inp('m' + i + 's', 'Izoh', m.subtitle)}${inp('m' + i + 'u', 'Havola (https://...)', m.url)}
+    <div class="grid grid-cols-3 gap-1.5">${inp('m' + i + 'r', 'Mukofot', m.reward, 'number')}
+    <label class="block"><span class="text-[10px] font-bold text-slate-400">Turi</span><select id="m${i}k" class="w-full mt-0.5 bg-slate-950/90 border border-white/10 rounded-xl px-2 py-2 text-xs text-white"><option value="link" ${m.kind === 'link' ? 'selected' : ''}>havola</option><option value="tg" ${m.kind === 'tg' ? 'selected' : ''}>telegram</option></select></label>
+    ${inp('m' + i + 'c', 'Kanal @username', m.chat)}</div>
+    <div class="flex gap-1.5"><button onclick="adminSaveMission(${i},1)" class="${btnCls} flex-1 bg-amber-400 text-slate-950">💾 Saqlash</button>
+    ${m.active ? `<button onclick="adminDelMission(${i})" class="${btnCls} bg-rose-500/20 text-rose-300 border border-rose-400/30">Yashirish</button>` : `<button onclick="adminSaveMission(${i},1)" class="${btnCls} bg-emerald-500/20 text-emerald-300">Yoqish</button>`}</div></div>`).join('')
+    + `<p class="text-[10px] text-slate-400">“telegram” turi: bot o‘sha kanalda admin bo‘lsa obuna haqiqatan tekshiriladi. “havola” (Instagram) avtomatik tekshirilmaydi.</p>
+    <button onclick="A.missions.push({id:'m_'+Date.now(),title:'Yangi missiya',subtitle:'',reward:500,icon:'🎯',kind:'link',url:'',chat:'',sort:${A.missions.length + 1},active:1});renderAdmin()" class="${btnCls} w-full bg-white/10 text-white">➕ Yangi missiya</button>`;
+}
+async function adminSaveMission(i, active) {
+  const m = A.missions[i];
+  try { await api('/admin/mission', { body: { id: m.id, icon: v('m' + i + 'i'), title: v('m' + i + 't'), subtitle: v('m' + i + 's'), url: v('m' + i + 'u'), reward: +v('m' + i + 'r'), kind: v('m' + i + 'k'), chat: v('m' + i + 'c'), sort: m.sort, active: !!active } }); showToast('✅ Saqlandi', 'success'); adminReload(); } catch (e) { fail(e); }
+}
+async function adminDelMission(i) { try { await api('/admin/mission/delete', { body: { id: A.missions[i].id } }); adminReload(); } catch (e) { fail(e); } }
+
+function adminWinners() {
+  const row = u => `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/70 text-xs">
+    <div class="min-w-0"><div class="font-extrabold text-white truncate">${esc(u.name)} ${u.username ? '@' + esc(u.username) : ''}</div><div class="text-[10px] text-slate-400">ID ${u.id} • ${fmt(u.coins)} 🪙 • ${u.tier_id ? '👑 premium' : 'oddiy'}</div></div>
+    <button onclick="adminWinner(${u.id},${u.is_winner ? 0 : 1})" class="${btnCls} shrink-0 ${u.is_winner ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${u.is_winner ? 'Olib tashlash' : 'G‘olib'}</button></div>`;
+  return `<button onclick="adminTop3()" class="${btnCls} w-full bg-amber-400 text-slate-950">🏆 TOP-3 ni avtomatik g‘olib qilish</button>
+    <div class="text-[10px] font-bold text-slate-400">Joriy g‘oliblar (${A.winners.length})</div>
+    ${A.winners.map(w => row(Object.assign({ is_winner: 1 }, w))).join('') || '<div class="text-xs text-slate-500">Hali belgilanmagan</div>'}
+    <div class="flex gap-1.5">${inp('a_q', 'Qidirish (ism / @username / ID)', '')}<button onclick="adminSearch()" class="${btnCls} self-end bg-white/10 text-white">🔍</button></div>
+    ${adminUsers.map(row).join('')}`;
+}
+async function adminSearch() { try { adminUsers = (await api('/admin/users?q=' + encodeURIComponent(v('a_q')))).users; renderAdmin(); } catch (e) { fail(e); } }
+async function adminWinner(id, val) { try { await api('/admin/winner', { body: { user_id: id, value: !!val } }); await adminReload(); } catch (e) { fail(e); } }
+async function adminTop3() { if (!confirm('Eski g‘oliblar o‘chirilib, hozirgi TOP-3 belgilansinmi?')) return; try { await api('/admin/winners/top3', { method: 'POST' }); showToast('✅ TOP-3 belgilandi', 'success'); adminReload(); } catch (e) { fail(e); } }
+
+function adminBoxes() {
+  const opened = A.boxes.some(b => b.opened_by);
+  return `<p class="text-[10px] text-slate-400">9 ta qutidagi yutuq (so‘m). Foydalanuvchilar ochmaguncha ko‘rinmaydi.${opened ? ' <b class="text-rose-300">Quti ochilgan — o‘zgartirib bo‘lmaydi.</b>' : ''}</p>
+    <div class="grid grid-cols-3 gap-1.5">${A.boxes.map(b => `<div>${inp('b' + b.idx, '#' + b.idx + (b.opened_by ? ' ✅ ' + esc((b.opener || '').slice(0, 8)) : ''), b.prize, 'number')}</div>`).join('')}</div>
+    ${opened ? '' : `<div class="flex gap-1.5"><button onclick="adminSaveBoxes(false)" class="${btnCls} flex-1 bg-amber-400 text-slate-950">💾 Saqlash</button><button onclick="adminSaveBoxes(true)" class="${btnCls} flex-1 bg-white/10 text-white">🔀 Aralashtirish</button></div>`}`;
+}
+async function adminSaveBoxes(shuffle) { try { await api('/admin/boxes', { body: { prizes: A.boxes.map(b => +v('b' + b.idx)), shuffle } }); showToast('✅ Saqlandi', 'success'); adminReload(); } catch (e) { fail(e); } }
+
+// ==================== COUNTDOWN / INIT ====================
+function tickCountdown() {
+  const el = $('countdownDisplay'); if (!S.settings.end_ts) return;
+  if (S.settings.paused) { el.textContent = '⏸ Pauza'; return; }
+  const left = S.settings.end_ts - Math.floor(Date.now() / 1000);
+  if (left <= 0) { el.textContent = 'Yakunlandi'; return; }
+  const d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60), s = left % 60, p = n => String(n).padStart(2, '0');
+  el.textContent = `${d} kun ${p(h)}:${p(m)}:${p(s)}`;
+}
+function initSnowfall() {
+  const layer = $('snowLayer');
+  for (let i = 0; i < 16; i++) { const f = document.createElement('div'); f.className = 'snowflake text-xs'; f.textContent = '❄';
+    f.style.left = Math.random() * 100 + '%'; f.style.animationDuration = (7 + Math.random() * 8) + 's'; f.style.animationDelay = Math.random() * 5 + 's'; layer.appendChild(f); }
+}
+window.onload = async () => {
+  initSnowfall();
+  try { await loadState(); }
+  catch (e) {
+    document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#F8FAFC;font-family:sans-serif;background:#0A0F1D">
+      <div><div style="font-size:48px">🎁</div><p style="margin-top:12px;font-weight:800">${esc(e.message)}</p><p style="color:#94A3B8;font-size:13px;margin-top:6px">Botga kirib /start bosing va “O‘yinni ochish” tugmasidan foydalaning.</p></div></div>`;
+    return;
+  }
+  tickCountdown(); setInterval(tickCountdown, 1000);
+  setInterval(() => { if (!document.hidden && !tapBuf) loadState().catch(() => {}); }, 60000);
+};
+</script>
+
+</body>
+</html>

@@ -10,7 +10,7 @@ from botapp import INFO, bot, dp
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("app")
-INDEX = Path(__file__).resolve().parent.parent / "webapp" / "index.html"
+INDEX = Path(__file__).resolve().parent / "index.html"
 
 
 @asynccontextmanager

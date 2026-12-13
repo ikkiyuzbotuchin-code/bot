@@ -3,7 +3,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, CommandObject
 from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message,
                            WebAppInfo)
-from . import config, db
+import config, db
 
 log = logging.getLogger("bot")
 bot: Bot | None = Bot(config.BOT_TOKEN) if config.BOT_ENABLED else None

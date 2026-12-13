@@ -4,9 +4,9 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from aiogram.types import MenuButtonWebApp, WebAppInfo
-from . import config, db
-from .api import router
-from .botapp import INFO, bot, dp
+import config, db
+from api import router
+from botapp import INFO, bot, dp
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("app")

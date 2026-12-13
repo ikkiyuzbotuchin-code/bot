@@ -2,7 +2,7 @@ import asyncio, json, random, time
 from contextlib import asynccontextmanager
 from datetime import datetime
 import aiosqlite
-from . import config
+import config
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
